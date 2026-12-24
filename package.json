@@ -1,0 +1,14 @@
+{
+  "name": "vidomist-desktop",
+  "version": "1.0.0",
+  "description": "Калькулятор середнього балу та статистика — автономний додаток для Windows",
+  "author": "Кизик Дмитро Олександрович",
+  "main": "main.js",
+  "scripts": {
+    "prepare-html": "node scripts/prepare-desktop-html.mjs",
+    "build:win": "node scripts/prepare-desktop-html.mjs && node scripts/build-win.mjs"
+  },
+  "devDependencies": {
+    "resedit": "^1.7.2"
+  }
+}
