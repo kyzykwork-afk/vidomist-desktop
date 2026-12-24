@@ -16,7 +16,7 @@ const srcHtmlPath = process.argv[2]
   ? path.resolve(process.argv[2])
   : path.join(rootDir, 'src', 'vebvidomist_seredniy_bal_ta_statystyka.html');
 const outHtmlPath = path.join(rootDir, 'app', 'index.html');
-const faviconPath = path.join(rootDir, 'assets', 'favicon-32.png');
+const faviconPath = path.join(rootDir, 'src-tauri', 'icons', '32x32.png');
 
 if (!fs.existsSync(srcHtmlPath)) {
   console.error(`Source HTML not found: ${srcHtmlPath}`);
