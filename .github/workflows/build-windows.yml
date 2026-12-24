@@ -1,18 +1,21 @@
-name: Build Windows Offline App (Tauri)
+name: Build Windows Offline Installer
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional existing GitHub Release tag (e.g. v1.1.0) to attach Vidomist.exe and Vidomist-Setup.exe to'
+        description: 'Optional existing GitHub Release tag (e.g. v1.2.0) to attach Vidomist-Setup.exe to'
         required: false
         default: ''
   push:
     branches: [main]
     paths:
       - 'src/**'
-      - 'src-tauri/**'
-      - 'scripts/prepare-desktop-html.mjs'
+      - 'assets/**'
+      - 'main.js'
+      - 'preload.js'
+      - 'scripts/**'
+      - 'installer/**'
       - '.github/workflows/build-windows.yml'
   release:
     types: [published]
@@ -33,46 +36,40 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Setup Rust stable (MSVC)
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: './src-tauri -> target'
-
       - name: Install build dependencies
         run: npm ci
 
-      - name: Build Tauri Windows x64 executables
-        run: npm run build:tauri
+      - name: Assemble self-contained offline Electron app
+        run: npm run build:win-dir
 
-      - name: Collect release executables
+      - name: Build Vidomist-Setup.exe with Inno Setup 6
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item -Path "src-tauri/target/release/Vidomist.exe" -Destination "dist/Vidomist.exe" -Force
-          $installer = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
-          if (-not $installer) {
-            throw "NSIS installer was not found in src-tauri/target/release/bundle/nsis/"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
           }
-          Copy-Item -Path $installer.FullName -Destination "dist/Vidomist-Setup.exe" -Force
-          Get-ChildItem dist | Format-Table Name, Length
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup 6 (ISCC.exe) not found"
+          }
+          & $iscc "installer\vidomist.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC.exe exited with code $LASTEXITCODE"
+          }
+          Get-Item "dist\Vidomist-Setup.exe" | Format-Table Name, Length
 
-      - name: Upload Windows executables as workflow artifact
+      - name: Upload Vidomist-Setup.exe workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Vidomist-Windows-x64-exe
-          path: |
-            dist/Vidomist.exe
-            dist/Vidomist-Setup.exe
+          name: Vidomist-Setup-Windows-x64
+          path: dist/Vidomist-Setup.exe
           retention-days: 30
 
-      - name: Attach executables to GitHub Release
+      - name: Attach Vidomist-Setup.exe to GitHub Release
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
         run: |
-          gh release upload "$env:RELEASE_TAG" dist/Vidomist.exe dist/Vidomist-Setup.exe --clobber
+          gh release upload "$env:RELEASE_TAG" dist/Vidomist-Setup.exe --clobber
