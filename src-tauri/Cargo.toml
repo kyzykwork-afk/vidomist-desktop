@@ -1,0 +1,23 @@
+[package]
+name = "vidomist"
+version = "1.1.0"
+description = "Калькулятор середнього балу та статистика — автономний додаток для Windows"
+authors = ["Кизик Дмитро Олександрович"]
+edition = "2021"
+
+[[bin]]
+name = "Vidomist"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,10 +1,10 @@
-name: Build Windows Offline App
+name: Build Windows Offline App (Tauri)
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional existing GitHub Release tag (e.g. v1.0.0) to attach the ZIP archive to'
+        description: 'Optional existing GitHub Release tag (e.g. v1.1.0) to attach Vidomist.exe and Vidomist-Setup.exe to'
         required: false
         default: ''
   push:
@@ -12,9 +12,9 @@ on:
     paths:
       - 'src/**'
       - 'assets/**'
-      - 'main.js'
-      - 'preload.js'
-      - 'scripts/**'
+      - 'src-tauri/**'
+      - 'scripts/prepare-desktop-html.mjs'
+      - '.github/workflows/build-windows.yml'
   release:
     types: [published]
 
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build-windows:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,24 +32,48 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
 
       - name: Install build dependencies
         run: npm ci
 
-      - name: Build Windows x64 offline package
-        run: npm run build:win
+      - name: Build Tauri Windows x64 executables
+        run: npm run build:tauri
 
-      - name: Upload Windows archive artifact
+      - name: Collect release executables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Path "src-tauri/target/release/Vidomist.exe" -Destination "dist/Vidomist.exe" -Force
+          $installer = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $installer) {
+            throw "NSIS installer was not found in src-tauri/target/release/bundle/nsis/"
+          }
+          Copy-Item -Path $installer.FullName -Destination "dist/Vidomist-Setup.exe" -Force
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload Windows executables as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Vidomist-Windows-x64
-          path: dist/Vidomist-Windows-x64.zip
+          name: Vidomist-Windows-x64-exe
+          path: |
+            dist/Vidomist.exe
+            dist/Vidomist-Setup.exe
           retention-days: 30
 
-      - name: Attach archive to GitHub Release
+      - name: Attach executables to GitHub Release
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
         run: |
-          gh release upload "$RELEASE_TAG" dist/Vidomist-Windows-x64.zip --clobber
+          gh release upload "$env:RELEASE_TAG" dist/Vidomist.exe dist/Vidomist-Setup.exe --clobber
