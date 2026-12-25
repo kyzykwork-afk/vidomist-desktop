@@ -299,12 +299,31 @@
     max-height: 90vh;
     max-height: 90dvh;
   }
-  #modal-help .help-modal-body {
+  #modal-help .help-modal-body,
+  #modal-semester-report .semrep-modal-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+  #modal-semester-report > div {
+    display: flex;
+    flex-direction: column;
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+  .semrep-sheet {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #0f172a;
+    padding: 16px 20px;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 13.5px;
+    line-height: 1.38;
+    max-width: 680px;
+    margin: 0 auto;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
   }
 
   @media print {
@@ -512,6 +531,7 @@
               <button id="btn-print-avg" type="button" data-tooltip="Друк лише списку учнів і середнього балу (книжковий A4)" class="w-full text-left px-3.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Лише середній бал (книжкова A4)</button>
               <button id="btn-print-stats" type="button" data-tooltip="Друк статистики з круговою діаграмою успішності та % за оцінками" class="w-full text-left px-3.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Статистика по предметах</button>
               <button id="btn-print-all-reports" type="button" data-tooltip="Роздрукувати індивідуальний звіт успішності для кожного учня групи" class="w-full text-left px-3.5 py-1.5 font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50">Друкувати ВСІ звіти учнів (A4)</button>
+              <button id="btn-semester-report" type="button" data-tooltip="Бланк звіту за семестр: відмінники, рівні, не атестовані, якість знань і пропуски" class="w-full text-left px-3.5 py-1.5 font-medium text-teal-700 dark:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800">Звіт за семестр (бланк)…</button>
 
               <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
               <div class="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Інше та резервна копія</div>
@@ -934,6 +954,7 @@
             <button id="btn-stats-excel" type="button" data-tooltip="Експортувати статистику обраних предметів в Excel (.xlsx)" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition">Excel</button>
             <button id="btn-stats-word" type="button" data-tooltip="Завантажити статистику обраних предметів у документ Word (.doc)" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border rounded-lg transition btn-word-accent">Word</button>
             <button id="btn-stats-print" type="button" data-tooltip="Друкувати статистику або зберегти в PDF (з круговою діаграмою та % за оцінками)" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition">Друк / PDF</button>
+            <button id="btn-stats-semester-report" type="button" data-tooltip="Сформувати бланк звіту за семестр (відмінники, рівні, н/а, якість знань, пропуски)" class="px-3 py-1.5 text-xs sm:text-sm font-semibold text-white bg-teal-600 hover:bg-indigo-700 rounded-lg transition">Бланк звіту</button>
           </div>
         </div>
 
@@ -1304,6 +1325,64 @@
     </div>
   </div>
 
+  <!-- Модальне вікно: Звіт за семестр (бланк) -->
+  <div id="modal-semester-report" data-modal class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Звіт за семестр (бланк)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Автоматичний розподіл здобувачів за рівнями успішності, якість знань, пропуски та підписи</p>
+        </div>
+        <button id="btn-close-semrep" type="button" aria-label="Закрити" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg">×</button>
+      </div>
+      <div class="semrep-modal-body p-4 sm:p-5 flex-1 overflow-y-auto table-scroll space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            Правило розподілу за рівнями
+            <select id="semrep-rule-select" class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="avg">За середнім балом</option>
+              <option value="min">За найнижчою оцінкою (класично)</option>
+            </select>
+          </label>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            Семестр (у заголовку)
+            <input id="semrep-semester" type="text" placeholder="І семестр" class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            Навчальний рік
+            <input id="semrep-year" type="text" placeholder="2026-2027 н.р." class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            Пропуски — Всього (год.)
+            <input id="semrep-abs-total" type="text" inputmode="numeric" placeholder="напр. 42" class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            По поважних причинах
+            <input id="semrep-abs-excused" type="text" inputmode="numeric" placeholder="напр. 30" class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300">
+            Без поважної причини
+            <input id="semrep-abs-unexcused" type="text" inputmode="numeric" placeholder="напр. 12" class="mt-1 w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+          <div id="semester-report-preview"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button id="btn-semrep-close" type="button" class="px-3.5 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">Закрити</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-semrep-word" type="button" data-tooltip="Завантажити цей бланк звіту у форматі Word (.doc)" class="px-3.5 py-1.5 text-sm font-medium bg-white dark:bg-slate-900 border rounded-lg transition btn-word-accent">Word (.doc)</button>
+          <button id="btn-semrep-print" type="button" data-tooltip="Роздрукувати бланк звіту або зберегти у PDF (A4 книжкова)" class="px-4 py-1.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">Друк / PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Модальне вікно: Підтвердження -->
   <div id="modal-confirm" data-modal class="fixed inset-0 z-[130] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -1603,6 +1682,13 @@ function ensureGroupMeta(group) {
   if (typeof group.semester !== 'string') group.semester = '';
   if (typeof group.academicYear !== 'string') group.academicYear = '';
   if (typeof group.sourceGroupId !== 'string' && group.sourceGroupId !== null) group.sourceGroupId = null;
+  if (!group.absences || typeof group.absences !== 'object') {
+    group.absences = { total: '', excused: '', unexcused: '' };
+  } else {
+    group.absences.total = group.absences.total != null ? String(group.absences.total) : '';
+    group.absences.excused = group.absences.excused != null ? String(group.absences.excused) : '';
+    group.absences.unexcused = group.absences.unexcused != null ? String(group.absences.unexcused) : '';
+  }
   if (!Array.isArray(group.signatories) || group.signatories.length === 0) {
     group.signatories = getDefaultSignatories();
   } else {
@@ -4962,6 +5048,317 @@ function printReport(mode = 'full') {
 }
 
 
+// ==========================================
+// ЗВІТ ЗА СЕМЕСТР (БЛАНК)
+// ==========================================
+function getSemesterReportInputOverrides() {
+  const semEl = document.getElementById('semrep-semester');
+  const yrEl = document.getElementById('semrep-year');
+  const ruleEl = document.getElementById('semrep-rule-select');
+  const totEl = document.getElementById('semrep-abs-total');
+  const excEl = document.getElementById('semrep-abs-excused');
+  const unxEl = document.getElementById('semrep-abs-unexcused');
+  return {
+    semester: semEl ? semEl.value.trim() : '',
+    academicYear: yrEl ? yrEl.value.trim() : '',
+    rule: ruleEl ? ruleEl.value : 'avg',
+    absTotal: totEl ? totEl.value.trim() : '',
+    absExcused: excEl ? excEl.value.trim() : '',
+    absUnexcused: unxEl ? unxEl.value.trim() : '',
+  };
+}
+
+function buildSemesterReportData(group, overrides = {}) {
+  ensureGroupMeta(group);
+  const options = { allowDecimals: Boolean(appSettings && appSettings.allowDecimals) };
+  const rule = overrides.rule === 'min' ? 'min' : 'avg';
+  const students = getNonEmptyStudents(group);
+  const subjects = group.subjects || [];
+
+  const excellent = [];
+  const sufficient = [];
+  const middle = [];
+  const initial = [];
+  const uncertified = [];
+
+  students.forEach((st) => {
+    const name = String(st.name || '').trim() || '(без ПІБ)';
+    const grades = st.grades && typeof st.grades === 'object' ? st.grades : {};
+    const validVals = [];
+    let hasNA = false;
+
+    for (const s of subjects) {
+      const parsed = parseGrade(grades[s.id], options);
+      if (parsed.status === 'valid') {
+        validVals.push(parsed.value);
+      } else if (parsed.status === 'special' && parsed.normalized === 'н/а') {
+        hasNA = true;
+      }
+    }
+
+    if (validVals.length === 0) {
+      uncertified.push(name);
+      return;
+    }
+
+    if (rule === 'min') {
+      if (hasNA) {
+        uncertified.push(name);
+        return;
+      }
+      const minVal = Math.min(...validVals);
+      if (minVal >= 10) excellent.push(name);
+      else if (minVal >= 7) sufficient.push(name);
+      else if (minVal >= 4) middle.push(name);
+      else initial.push(name);
+    } else {
+      const sum = validVals.reduce((a, b) => a + b, 0);
+      const rounded = roundToHundredths(sum / validVals.length);
+      if (rounded >= 10) excellent.push(name);
+      else if (rounded >= 7) sufficient.push(name);
+      else if (rounded >= 4) middle.push(name);
+      else initial.push(name);
+    }
+  });
+
+  const totalList = students.length;
+  const ratedCount = excellent.length + sufficient.length + middle.length + initial.length;
+  const qualCount = excellent.length + sufficient.length;
+  const qualPct = ratedCount > 0 ? Math.round((qualCount / ratedCount) * 1000) / 10 : 0;
+  const qualPctStr = ratedCount > 0 ? `${String(qualPct).replace('.', ',')}%` : '—';
+
+  const semester = overrides.semester || group.semester.trim() || 'І семестр';
+  const academicYear = overrides.academicYear || group.academicYear.trim() || '';
+  const groupLabel = getGroupOnlyLabel(group) || '';
+  const absences = {
+    total: overrides.absTotal !== undefined ? overrides.absTotal : (group.absences.total || ''),
+    excused: overrides.absExcused !== undefined ? overrides.absExcused : (group.absences.excused || ''),
+    unexcused: overrides.absUnexcused !== undefined ? overrides.absUnexcused : (group.absences.unexcused || ''),
+  };
+
+  const signatories = (group.signatories || []).map((s) => ({
+    role: s.role || 'Керівник групи',
+    name: getSignatoryFullName(s) || '',
+  }));
+
+  return {
+    schoolName: (appSettings && appSettings.schoolName) || '',
+    semester,
+    academicYear,
+    groupLabel,
+    totalList,
+    ratedCount,
+    excellent,
+    sufficient,
+    middle,
+    initial,
+    uncertified,
+    qualCount,
+    qualPctStr,
+    absences,
+    signatories: signatories.length > 0 ? signatories : [{ role: 'Керівник групи', name: '' }],
+    dateStr: getDocumentDateStr(),
+  };
+}
+
+function buildSemesterSectionHtml(title, names, minBlankLines = 2) {
+  const countStr = names.length > 0 ? String(names.length) : '';
+  const lineStyle = 'border-bottom:1px solid #1e293b;min-height:19px;padding:1px 4px;font-size:12.5px;line-height:1.35;';
+  const inlineNames = names.join(', ');
+  const rows = [];
+
+  if (inlineNames) {
+    // Wrap names cleanly across lines (~72 chars per line) so each printed line looks ruled
+    const words = names.map((n, i) => (i < names.length - 1 ? `${n},` : n));
+    let current = '';
+    const chunks = [];
+    words.forEach((w) => {
+      if (current && (current + ' ' + w).length > 68) {
+        chunks.push(current);
+        current = w;
+      } else {
+        current = current ? `${current} ${w}` : w;
+      }
+    });
+    if (current) chunks.push(current);
+
+    rows.push(`
+      <div style="margin-bottom:2px;font-size:13px;">
+        Кількість <span style="display:inline-block;min-width:52px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;">${escapeHtml(countStr)}</span>
+        &nbsp;ПІБ <span style="display:inline-block;min-width:66%;border-bottom:1px solid #1e293b;padding:0 4px;">${escapeHtml(chunks[0] || '')}</span>
+      </div>
+    `);
+    for (let i = 1; i < chunks.length; i++) {
+      rows.push(`<div style="${lineStyle}">${escapeHtml(chunks[i])}</div>`);
+    }
+    const extra = Math.max(0, minBlankLines - chunks.length);
+    for (let i = 0; i < extra; i++) {
+      rows.push(`<div style="${lineStyle}">&nbsp;</div>`);
+    }
+  } else {
+    rows.push(`
+      <div style="margin-bottom:2px;font-size:13px;">
+        Кількість <span style="display:inline-block;min-width:52px;border-bottom:1px solid #1e293b;text-align:center;">0</span>
+        &nbsp;ПІБ <span style="display:inline-block;min-width:66%;border-bottom:1px solid #1e293b;">&nbsp;</span>
+      </div>
+    `);
+    for (let i = 1; i < minBlankLines; i++) {
+      rows.push(`<div style="${lineStyle}">&nbsp;</div>`);
+    }
+  }
+
+  return `
+    <div style="margin-top:11px;">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:2px;">${escapeHtml(title)}</div>
+      ${rows.join('')}
+    </div>
+  `;
+}
+
+function buildSemesterReportSheetHtml(data) {
+  const yearSuffix = data.academicYear
+    ? (data.academicYear.toLowerCase().includes('н.р') ? ` ${data.academicYear}` : ` ${data.academicYear} н.р.`)
+    : '';
+  const heading = `ЗВІТ за ${data.semester}${yearSuffix}`;
+  const qualDisplay = data.ratedCount > 0 ? `${data.qualPctStr} (${data.qualCount}/${data.ratedCount})` : '';
+
+  const sigRows = data.signatories
+    .map(
+      (s) => `
+      <tr>
+        <td style="width:185px;padding:10px 6px 2px 0;font-size:12.5px;vertical-align:bottom;">${escapeHtml(s.role)}</td>
+        <td style="width:140px;padding:10px 8px 0 8px;text-align:center;vertical-align:bottom;">
+          <div style="border-bottom:1px solid #1e293b;height:18px;">&nbsp;</div>
+          <div style="font-size:10px;color:#334155;">(підпис)</div>
+        </td>
+        <td style="padding:10px 0 0 8px;text-align:center;vertical-align:bottom;">
+          <div style="border-bottom:1px solid #1e293b;min-height:18px;font-size:12.5px;">${escapeHtml(s.name) || '&nbsp;'}</div>
+          <div style="font-size:10px;color:#334155;">(ПІБ)</div>
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  const schoolTop = data.schoolName
+    ? `<div style="text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;color:#0f172a;margin-bottom:8px;">${escapeHtml(data.schoolName)}</div>`
+    : '';
+
+  return `
+    ${schoolTop}
+    <div class="semrep-sheet" style="background:#ffffff;color:#0f172a;border:1.5px solid #0f172a;padding:16px 20px;font-family:'Times New Roman',Times,Georgia,serif;font-size:13.5px;line-height:1.38;">
+      <div style="text-align:center;font-size:15.5px;font-weight:700;margin-bottom:8px;">${escapeHtml(heading)}</div>
+      <div style="font-size:13.5px;margin-bottom:10px;">
+        Група <span style="display:inline-block;min-width:90px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;padding:0 4px;">${escapeHtml(data.groupLabel) || '&nbsp;'}</span>
+        &nbsp;за списком <span style="display:inline-block;min-width:75px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;padding:0 4px;">${data.totalList > 0 ? data.totalList : '&nbsp;'}</span>
+      </div>
+
+      ${buildSemesterSectionHtml('Відмінники (10-12б.)', data.excellent, 2)}
+      ${buildSemesterSectionHtml('Достатній рівень (7-9б.)', data.sufficient, 3)}
+      ${buildSemesterSectionHtml('Середній рівень (4-6б.)', data.middle, 3)}
+      ${buildSemesterSectionHtml('Початковий рівень (1-3б.)', data.initial, 2)}
+      ${buildSemesterSectionHtml('Не атестовані (н/а)', data.uncertified, 2)}
+
+      <div style="margin-top:14px;font-size:13.5px;">
+        <strong>Якість знань</strong>
+        <span style="display:inline-block;min-width:170px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;margin-left:6px;padding:0 6px;">${escapeHtml(qualDisplay) || '&nbsp;'}</span>
+      </div>
+
+      <div style="margin-top:14px;font-size:13px;line-height:1.55;">
+        <div style="font-weight:700;">Пропуски</div>
+        <div>За ${escapeHtml(data.semester)}</div>
+        <div>Всього <span style="display:inline-block;min-width:120px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;">${escapeHtml(data.absences.total) || '&nbsp;'}</span></div>
+        <div>По поважних <span style="display:inline-block;min-width:105px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;">${escapeHtml(data.absences.excused) || '&nbsp;'}</span></div>
+        <div>Без поважної <span style="display:inline-block;min-width:105px;border-bottom:1px solid #1e293b;text-align:center;font-weight:700;">${escapeHtml(data.absences.unexcused) || '&nbsp;'}</span></div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:2px;">Керівники групи</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${sigRows}
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSemesterReportPreview() {
+  const group = getActiveGroup();
+  const overrides = getSemesterReportInputOverrides();
+  const data = buildSemesterReportData(group, overrides);
+  const el = document.getElementById('semester-report-preview');
+  if (el) el.innerHTML = buildSemesterReportSheetHtml(data);
+}
+
+function syncSemesterReportInputsToGroup() {
+  const group = getActiveGroup();
+  ensureGroupMeta(group);
+  const totEl = document.getElementById('semrep-abs-total');
+  const excEl = document.getElementById('semrep-abs-excused');
+  const unxEl = document.getElementById('semrep-abs-unexcused');
+  group.absences = {
+    total: totEl ? totEl.value.trim() : '',
+    excused: excEl ? excEl.value.trim() : '',
+    unexcused: unxEl ? unxEl.value.trim() : '',
+  };
+  saveStateDebounced();
+}
+
+function openSemesterReportModal() {
+  closeAllDropdowns();
+  const group = getActiveGroup();
+  ensureGroupMeta(group);
+  const semEl = document.getElementById('semrep-semester');
+  const yrEl = document.getElementById('semrep-year');
+  const totEl = document.getElementById('semrep-abs-total');
+  const excEl = document.getElementById('semrep-abs-excused');
+  const unxEl = document.getElementById('semrep-abs-unexcused');
+
+  if (semEl) semEl.value = group.semester.trim() || 'І семестр';
+  if (yrEl) yrEl.value = group.academicYear.trim() || '2026-2027 н.р.';
+  if (totEl) totEl.value = group.absences.total || '';
+  if (excEl) excEl.value = group.absences.excused || '';
+  if (unxEl) unxEl.value = group.absences.unexcused || '';
+
+  renderSemesterReportPreview();
+  openModal('modal-semester-report');
+}
+
+function printSemesterReport() {
+  syncSemesterReportInputsToGroup();
+  const group = getActiveGroup();
+  const data = buildSemesterReportData(group, getSemesterReportInputOverrides());
+  const printArea = document.getElementById('print-area');
+  setPrintPageOrientation('portrait', 10);
+  printArea.innerHTML = buildSemesterReportSheetHtml(data);
+  window.print();
+}
+
+function downloadSemesterReportWord() {
+  syncSemesterReportInputsToGroup();
+  const group = getActiveGroup();
+  const data = buildSemesterReportData(group, getSemesterReportInputOverrides());
+  const inner = buildSemesterReportSheetHtml(data);
+  const docHtml = '\ufeff' + `<!DOCTYPE html>
+<html lang="uk" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8" />
+  <title>Звіт за семестр — ${escapeHtml(data.groupLabel || getGroupDisplayTitle(group))}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    body { margin: 0; background: #ffffff; color: #0f172a; font-family: "Times New Roman", Times, serif; }
+  </style>
+</head>
+<body>
+${inner}
+</body>
+</html>`;
+  const filename = `${buildDocumentFilename(group, 'звіт_семестр')}.doc`;
+  const blob = new Blob([docHtml], { type: 'application/msword;charset=utf-8' });
+  triggerBlobDownload(blob, filename);
+  showToast(`Збережено Word: ${filename}`, 'success');
+}
+
+
 // --- app.js ---
 // ==========================================
 // ГОЛОВНИЙ КОНТРОЛЕР ЗАСТОСУНКУ
@@ -7301,6 +7698,37 @@ function initControls() {
   document.getElementById('btn-stats-excel').addEventListener('click', () => exportToExcel('stats'));
   document.getElementById('btn-stats-word').addEventListener('click', () => exportToWord('stats'));
   document.getElementById('btn-stats-print').addEventListener('click', () => printReport('stats'));
+  document.getElementById('btn-stats-semester-report').addEventListener('click', openSemesterReportModal);
+  document.getElementById('btn-semester-report').addEventListener('click', openSemesterReportModal);
+  document.getElementById('btn-close-semrep').addEventListener('click', () => closeModal('modal-semester-report'));
+  document.getElementById('btn-semrep-close').addEventListener('click', () => closeModal('modal-semester-report'));
+  document.getElementById('modal-semester-report').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-semester-report') closeModal('modal-semester-report');
+  });
+  document.getElementById('btn-semrep-print').addEventListener('click', printSemesterReport);
+  document.getElementById('btn-semrep-word').addEventListener('click', downloadSemesterReportWord);
+
+  ['semrep-rule-select', 'semrep-semester', 'semrep-year', 'semrep-abs-total'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(id === 'semrep-rule-select' ? 'change' : 'input', () => {
+      if (id === 'semrep-abs-total') syncSemesterReportInputsToGroup();
+      renderSemesterReportPreview();
+    });
+  });
+  ['semrep-abs-excused', 'semrep-abs-unexcused'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const excVal = document.getElementById('semrep-abs-excused').value.trim();
+      const unxVal = document.getElementById('semrep-abs-unexcused').value.trim();
+      if (/^\d+$/.test(excVal) && /^\d+$/.test(unxVal)) {
+        document.getElementById('semrep-abs-total').value = String(parseInt(excVal, 10) + parseInt(unxVal, 10));
+      }
+      syncSemesterReportInputsToGroup();
+      renderSemesterReportPreview();
+    });
+  });
   document.getElementById('btn-word-full').addEventListener('click', () => exportToWord('full'));
   document.getElementById('btn-word-avg').addEventListener('click', () => exportToWord('avg'));
   document.getElementById('btn-word-stats').addEventListener('click', () => exportToWord('stats'));

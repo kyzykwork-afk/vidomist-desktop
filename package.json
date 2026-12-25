@@ -1,6 +1,6 @@
 {
   "name": "vidomist-desktop",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Калькулятор середнього балу та статистика — автономний додаток для Windows",
   "author": "Кизик Дмитро Олександрович",
   "main": "main.js",

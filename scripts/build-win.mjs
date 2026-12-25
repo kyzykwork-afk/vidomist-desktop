@@ -22,7 +22,7 @@ const ELECTRON_DOWNLOAD_URL = `https://github.com/electron/electron/releases/dow
 
 const EXE_NAME = 'Vidomist.exe';
 const PACKAGE_DIR_NAME = 'Vidomist-Windows-x64';
-const APP_VERSION = [1, 2, 0, 0];
+const APP_VERSION = [1, 3, 0, 0];
 
 const cacheDir = path.join(rootDir, '.cache');
 const distDir = path.join(rootDir, 'dist');

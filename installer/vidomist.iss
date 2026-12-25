@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Калькулятор середнього балу"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "Кизик Дмитро Олександрович"
 #define MyAppURL "https://github.com/kyzykwork-afk/vidomist-desktop"
 #define MyAppExeName "Vidomist.exe"
